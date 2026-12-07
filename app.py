@@ -48,7 +48,7 @@ st.markdown(
 )
 
 st.set_page_config(page_title="Allergy Guide",
-                   layout="wide",)
+                   layout="centered",)
 st.title("""🍞🥚 A Very First Allergy Guide""")
 st.markdown("#ธันยกานต์ สันติวิภานนท์ 6940114822")
 st.subheader("🧑🏻‍🌾 About this app")
