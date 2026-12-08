@@ -5,24 +5,6 @@ import streamlit as st
 from google import genai
 from google.genai import types
 import json
-import re
-import unicodedata
-
-def clean_allergen_input(value):
-    """Keep the allergen name while removing common Thai filler and repeated typos."""
-    text = unicodedata.normalize("NFC", value).strip()
-    text = re.sub(r"\s+", " ", text)
-    # If the user wrote a full sentence, keep the part after the allergy statement.
-    allergy_match = re.search(r"แพ้\s*(.+)$", text)
-    if allergy_match:
-        text = allergy_match.group(1)
-    text = re.sub(
-        r"^(?:(?:หรือ|แล้ว)\s*)?(?:(?:เรา|ฉัน|ผม|หนู|ดิฉัน)\s*)?แพ้\s*", "", text
-    )
-    text = re.split(r"\s*(?:มาก(?:\s*[ๆ]*)?|แต่|อยาก|อะ|อ่ะ)", text, maxsplit=1)[0]
-    text = re.sub(r"(?:ครับ|คับ|ค้าบ|ค่ะ|คะ|ฮะ|จ้า|จ้ะ|นะ)+[.!?]*$", "", text).strip()
-    text = re.sub(r"([ก-๙])(?:\s*\1)+", r"\1", text)
-    return text
 
 st.markdown(
     """
@@ -311,8 +293,7 @@ if page_choice == "📃 ตรวจสอบด้วยฉลากสิน�
         st.image(label_image, caption="รูปฉลากของคุณ", use_container_width=True)
 
     if st.button("เรียบร้อย", key="check_label"):
-        allergen_name = clean_allergen_input(label_allergy)
-        if not allergen_name:
+        if not label_allergy.strip():
             st.warning("กรุณาระบุอาหารที่แพ้")
         elif label_image is None:
             st.warning("กรุณาถ่ายรูปหรืออัปโหลดรูป")
@@ -325,30 +306,31 @@ if page_choice == "📃 ตรวจสอบด้วยฉลากสิน�
                     )
                     label_result = json.loads(client.models.generate_content(
                         model=MODEL,
-                        contents=[f"""ตรวจฉลากอาหารในภาพว่ามีสารที่ผู้ใช้แพ้หรือไม่ โดยผู้ใช้แพ้: {allergen_name}
-    ตอบเป็น JSON ภาษาไทยเท่านั้น ตามรูปแบบ:
-    {{"match":"พบ|ไม่พบในข้อความที่อ่านได้|อ่านฉลากไม่ชัด", "location":"ตำแหน่งที่พบ เช่น ในรายการส่วนผสม หรือคำเตือน", "label_text":"ข้อความบนฉลากที่พบตามที่อ่านได้", "percentage":null}}
-    กติกา:
-    - ตรวจชื่อสารที่ผู้ใช้ระบุ รวมถึงชื่อพ้องและอนุพันธ์ที่เห็นได้ชัด
-    - ถ้าพบ ให้บอกตำแหน่งในช่อง location และคัดข้อความจริงบนฉลากที่ทำให้พบลงช่อง label_text;
-    - ถ้าไม่พบคำที่เกี่ยวข้องในข้อความที่อ่านได้ ให้ใช้ match ว่า ไม่พบในข้อความที่อ่านได้
-    - ถ้าภาพหรือข้อความไม่ชัด/ไม่ครบ ให้ใช้ match ว่า อ่านฉลากไม่ชัด ห้ามสรุปว่าไม่พบ""", image_part],
+                        contents=[f"""ตรวจฉลากอาหารในภาพว่ามีอาหารที่ผู้ใช้แพ้หรือไม่ อาหารที่ผู้ใช้แพ้ คือ {label_allergy.strip()} ถ้าเจอคำอื่น ๆ ให้เลือกแค่คำที่เป็นสารอาหารที่แพ้ออกมา
+                                    ตอบเป็น JSON ภาษาไทยเท่านั้น ตามรูปแบบ:
+                                    {{"match":"พบ|ไม่พบในข้อความที่อ่านได้|อ่านฉลากไม่ชัด", "location":"ตำแหน่งที่พบ เช่น ในรายการส่วนผสม หรือคำเตือน", 
+                                    "label_text":"ข้อความบนฉลากที่พบตามที่อ่านได้", "percentage":null}}
+                                    กติกา:
+                                    - ตรวจชื่อสารที่ผู้ใช้ระบุ รวมถึงชื่อพ้องและอนุพันธ์ที่เห็นได้ชัด
+                                    - ถ้าพบ ให้บอกตำแหน่งในช่อง location และคัดข้อความจริงบนฉลากที่ทำให้พบลงช่อง label_text;
+                                    - ถ้าไม่พบคำที่เกี่ยวข้องในข้อความที่อ่านได้ ให้ใช้ match ว่า ไม่พบในข้อความที่อ่านได้
+                                    - ถ้าภาพหรือข้อความไม่ชัด/ไม่ครบ ให้ใช้ match ว่า อ่านฉลากไม่ชัด ห้ามสรุปว่าไม่พบ""", image_part],
                         config={"response_mime_type": "application/json"},
                     ).text)
                     match = label_result.get("match", "อ่านฉลากไม่ชัด")
                     if match == "พบ":
-                        result_text = f"พบส่วนผสมของ/ข้อมูลเกี่ยวกับ \"{allergen_name}\" ในฉลาก"
+                        label_text = label_result.get("label_text", "").strip()
+                        result_text = "พบส่วนประกอบ/ข้อมูลที่เกี่ยวข้องในฉลาก"
                         location = label_result.get("location", "").strip()
                         if location:
-                            result_text += f" ที่{location}"
-                        label_text = label_result.get("label_text", "").strip()
+                            result_text += f"ที่{location}"
                         if label_text:
-                            result_text += f" ระบุว่า{label_text}"
+                            result_text += f"ระบุว่า {label_text}"
                         st.error(result_text)
                     elif match == "ไม่พบในข้อความที่อ่านได้":
-                        st.success(f"ไม่พบส่วนผสมของ/ข้อมูลเกี่ยวกับ {allergen_name} ในฉลาก เพื่อความปลอดภัย โปรดตรวจสอบด้วยตนเองอีกครั้ง")
+                        st.success("ไม่พบส่วนประกอบ/ข้อมูลที่เกี่ยวข้องในฉลาก เพื่อความปลอดภัย โปรดตรวจสอบด้วยตนเองอีกครั้ง")
                     else:
-                        st.warning("อ่านฉลากไม่ชัด กรุณาตรวจสอบด้วยตนเองอีกครั้ง")
+                        st.warning("อ่านฉลากไม่ชัด")
                     st.caption("เครื่องมือนี้สร้างขึ้นเพื่ออำนวยความสะดวกเท่านั้น ข้อมูลอาจมีข้อผิดพลาด หากไม่มั่นใจโปรดตรวจสอบด้วยตนเองอีกครั้ง")
                 except Exception as e:
                     st.error(f"อ่านฉลากไม่สำเร็จ: {e}")
