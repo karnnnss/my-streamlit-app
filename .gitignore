@@ -4,3 +4,5 @@
 venv/
 __pycache__/
 *.py[cod]
+allergy_diary.db
+allergy_diary.db-journal
