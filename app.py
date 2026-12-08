@@ -306,31 +306,52 @@ if page_choice == "📃 ตรวจสอบด้วยฉลากสิน�
                     )
                     label_result = json.loads(client.models.generate_content(
                         model=MODEL,
-                        contents=[f"""ตรวจฉลากอาหารในภาพว่ามีอาหารที่ผู้ใช้แพ้หรือไม่ อาหารที่ผู้ใช้แพ้ คือ {label_allergy.strip()} ถ้าเจอคำอื่น ๆ ให้เลือกแค่คำที่เป็นสารอาหารที่แพ้ออกมา
+                        contents=[f"""อ่านฉลากอาหารในภาพ โดยผู้ใช้ต้องการตรวจสอบการแพ้: {label_allergy.strip()}
                                     ตอบเป็น JSON ภาษาไทยเท่านั้น ตามรูปแบบ:
-                                    {{"match":"พบ|ไม่พบในข้อความที่อ่านได้|อ่านฉลากไม่ชัด", "location":"ตำแหน่งที่พบ เช่น ในรายการส่วนผสม หรือคำเตือน", 
-                                    "label_text":"ข้อความบนฉลากที่พบตามที่อ่านได้", "percentage":null}}
+                                    {{"ingredients":[{{"name":"ชื่อส่วนผสมตามฉลาก", "percentage":null}}], "match":"พบ|ไม่พบในข้อความที่อ่านได้|อ่านฉลากไม่ชัด", "location":"ตำแหน่งที่พบ เช่น ในรายการส่วนผสม หรือคำเตือน", "label_text":"ข้อความบนฉลากที่พบตามที่อ่านได้", "percentage":null}}
                                     กติกา:
+                                    - ดึงส่วนผสมทั้งหมดที่อ่านได้จากฉลาก ใส่แต่ละรายการแยกกันใน ingredients โดยแยกชื่อไว้ใน name และเปอร์เซ็นต์ไว้ใน percentage; ไม่กรองตามสารที่ผู้ใช้แพ้
+                                    - ระบุเปอร์เซ็นต์ของส่วนผสมเฉพาะเมื่อฉลากพิมพ์ไว้โดยตรง ถ้าไม่มีให้เป็น null ห้ามประมาณ
+                                    - ถ้าอ่านรายการส่วนผสมไม่ได้ ให้ ingredients เป็น []
                                     - ตรวจชื่อสารที่ผู้ใช้ระบุ รวมถึงชื่อพ้องและอนุพันธ์ที่เห็นได้ชัด
-                                    - ถ้าพบ ให้บอกตำแหน่งในช่อง location และคัดข้อความจริงบนฉลากที่ทำให้พบลงช่อง label_text;
+                                    - ถ้าพบ ให้บอกตำแหน่งในช่อง location และคัดข้อความจริงบนฉลากที่ทำให้พบลงช่อง label_text; ใส่ percentage เฉพาะเมื่อฉลากระบุเปอร์เซ็นต์ของสารนั้นโดยตรง มิฉะนั้นให้เป็น null ห้ามประมาณ
                                     - ถ้าไม่พบคำที่เกี่ยวข้องในข้อความที่อ่านได้ ให้ใช้ match ว่า ไม่พบในข้อความที่อ่านได้
                                     - ถ้าภาพหรือข้อความไม่ชัด/ไม่ครบ ให้ใช้ match ว่า อ่านฉลากไม่ชัด ห้ามสรุปว่าไม่พบ""", image_part],
                         config={"response_mime_type": "application/json"},
                     ).text)
                     match = label_result.get("match", "อ่านฉลากไม่ชัด")
+                    ingredients = label_result.get("ingredients", [])
+                    if isinstance(ingredients, str):
+                        ingredients = [{"name": item.strip(), "percentage": None} for item in ingredients.split(",") if item.strip()]
                     if match == "พบ":
-                        label_text = label_result.get("label_text", "").strip()
-                        result_text = "พบส่วนประกอบ/ข้อมูลที่เกี่ยวข้องในฉลาก"
-                        location = label_result.get("location", "").strip()
+                        result_text = "พบส่วนผสม/ข้อมูลที่เกี่ยวข้องกับอาหารที่แพ้ในฉลาก"
+                        location = label_result.get("location") or ""
+                        label_text = label_result.get("label_text") or ""
                         if location:
-                            result_text += f"ที่{location}"
+                            result_text += f" ที่{location}"
                         if label_text:
-                            result_text += f"ระบุว่า {label_text}"
+                            result_text += f" ระบุว่า {label_text}"
                         st.error(result_text)
                     elif match == "ไม่พบในข้อความที่อ่านได้":
                         st.success("ไม่พบส่วนประกอบ/ข้อมูลที่เกี่ยวข้องในฉลาก เพื่อความปลอดภัย โปรดตรวจสอบด้วยตนเองอีกครั้ง")
                     else:
-                        st.warning("อ่านฉลากไม่ชัด")
+                        st.warning("ฉลากไม่ชัดเจน ไม่สามารถอ่านได้")
+                    if ingredients:
+                        ingredient_rows = []
+                        for item in ingredients:
+                            if isinstance(item, dict):
+                                ingredient_rows.append({
+                                    "Ingredients": str(item.get("name", "")).strip(),
+                                    "%": item.get("percentage") if item.get("percentage") is not None else "ไม่ระบุ",
+                                })
+                            else:
+                                ingredient_rows.append({"Ingredients": str(item).strip(), "": "ไม่ระบุ"})
+                        ingredients_df = pd.DataFrame(ingredient_rows)
+                        ingredients_df = ingredients_df[ingredients_df["Ingredients"] != ""].drop_duplicates().reset_index(drop=True)
+                        st.markdown("**ส่วนผสมที่อ่านได้จากฉลาก**")
+                        st.dataframe(ingredients_df, hide_index=True, use_container_width=True)
+                    else:
+                        st.info("ไม่มีส่วนผสมและปริมาณระบุในฉลาก")
                     st.caption("เครื่องมือนี้สร้างขึ้นเพื่ออำนวยความสะดวกเท่านั้น ข้อมูลอาจมีข้อผิดพลาด หากไม่มั่นใจโปรดตรวจสอบด้วยตนเองอีกครั้ง")
                 except Exception as e:
                     st.error(f"อ่านฉลากไม่สำเร็จ: {e}")
