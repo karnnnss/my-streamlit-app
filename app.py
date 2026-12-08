@@ -174,7 +174,7 @@ if page_choice == "🫒 ตรวจสอบด้วยเมนูอาห�
     st.markdown("**ตัวอย่างข้อมูลอาหารและสารก่อภูมิแพ้ที่เรามี**")
     st.dataframe(sample_df, use_container_width=True)
 
-    user_input = st.text_input("**บอกประเภทอาหารที่แพ้และอาหารที่ต้องการตรวจสอบว่าทานได้ไหม🍪**",
+    user_input = st.text_input("**บอกประเภท\"อาหารที่แพ้\"และ\"อาหารที่ต้องการตรวจสอบ\"🍪**",
                                placeholder="ตัวอย่าง: ชั้นแพ้ถั่ว อยากกินไก่สะเต๊ะ กินได้ไหม")
 
     if st.button("กรอกเรียบร้อยแล้ว"):
@@ -276,14 +276,14 @@ if page_choice == "📃 ตรวจสอบด้วยฉลากสิน�
     st.divider()
     st.subheader("📃 ตรวจสอบด้วยฉลากสินค้า")
     label_allergy = st.text_input("**บอกประเภทอาหารที่แพ้🍤**", key="label_allergy", placeholder="เช่น แป้งสาลี")
+    
     image_method = st.radio(
-        "เลือกรูปแบบ",
+        "เลือกรูปแบบ (สามารถใช้ฉลากได้ทุกภาษา)",
         ["ถ่ายรูปฉลาก", "อัปโหลดรูปฉลาก"],
         index=1,
         horizontal=True,
         key="label_image_method",
     )
-    st.caption("สามารถใช้ฉลากได้ทุกภาษา")
     if image_method == "ถ่ายรูปฉลาก":
         label_image = st.camera_input("ถ่ายรูป", key="label_camera")
     else:
@@ -330,12 +330,12 @@ if page_choice == "📃 ตรวจสอบด้วยฉลากสิน�
                         location = label_result.get("location") or ""
                         label_text = label_result.get("label_text") or ""
                         if location:
-                            result_text += f" ที่{location}"
+                            result_text += f"ที่{location}"
                         if label_text:
-                            result_text += f" ระบุว่า{label_text}"
+                            result_text += f"ระบุว่า{label_text}"
                         st.error(result_text)
                     elif match == "ไม่พบในข้อความที่อ่านได้":
-                        st.success("ไม่พบส่วนประกอบ/ข้อมูลที่เกี่ยวข้องในฉลาก เพื่อความปลอดภัย โปรดตรวจสอบด้วยตนเองอีกครั้ง")
+                        st.success("ไม่พบส่วนประกอบ/ข้อมูลที่เกี่ยวข้องในฉลาก เพื่อความปลอดภัยโปรดตรวจสอบด้วยตนเองอีกครั้ง")
                     else:
                         st.warning("ฉลากไม่ชัดเจน ไม่สามารถอ่านได้")
                     if ingredients:
@@ -350,10 +350,10 @@ if page_choice == "📃 ตรวจสอบด้วยฉลากสิน�
                                 ingredient_rows.append({"Ingredients": str(item).strip(), "": "ไม่ระบุ"})
                         ingredients_df = pd.DataFrame(ingredient_rows)
                         ingredients_df = ingredients_df[ingredients_df["Ingredients"] != ""].drop_duplicates().reset_index(drop=True)
-                        st.markdown("**ส่วนผสมที่อ่านได้จากฉลาก**")
+                        st.markdown("**ส่วนประกอบที่อ่านได้จากฉลาก**")
                         st.dataframe(ingredients_df, hide_index=True, use_container_width=True)
                     else:
-                        st.info("ไม่มีส่วนผสมและปริมาณระบุในฉลาก")
+                        st.markdown("ไม่มีส่วนประกอบและปริมาณระบุในฉลาก")
                     st.caption("เครื่องมือนี้สร้างขึ้นเพื่ออำนวยความสะดวกเท่านั้น ข้อมูลอาจมีข้อผิดพลาด หากไม่มั่นใจโปรดตรวจสอบด้วยตนเองอีกครั้ง")
                 except Exception as e:
                     st.error(f"อ่านฉลากไม่สำเร็จ: {e}")
