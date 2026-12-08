@@ -330,9 +330,9 @@ if page_choice == "📃 ตรวจสอบด้วยฉลากสิน�
                         location = label_result.get("location") or ""
                         label_text = label_result.get("label_text") or ""
                         if location:
-                            result_text += f"ที่{location}"
+                            result_text += f" ที่{location}"
                         if label_text:
-                            result_text += f"ระบุว่า{label_text}"
+                            result_text += f" ระบุว่า{label_text}"
                         st.error(result_text)
                     elif match == "ไม่พบในข้อความที่อ่านได้":
                         st.success("ไม่พบส่วนประกอบ/ข้อมูลที่เกี่ยวข้องกับอาหารที่แพ้ในฉลาก เพื่อความปลอดภัยโปรดตรวจสอบด้วยตนเองอีกครั้ง")
